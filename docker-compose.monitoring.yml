@@ -1,0 +1,77 @@
+# ===== الطلب 6 / القسم 1: المراقبة (Prometheus + Grafana) =====
+# ملف إضافي (Override): لا يعدّل docker-compose.yml، فلا تضارب مع عمل الآخرين.
+# التشغيل (مع بقية الملفات حسب الحاجة):
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
+#   (وقت اختبار الحمل أضيفي:  -f docker-compose.loadtest.yml  حتى لا تُرسل إيميلات حقيقية)
+#
+#   Prometheus : http://localhost:9090      Grafana : http://localhost:3000  (يفتح مباشرة على لوحة المشروع)
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: ecommerce_prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
+  # يرسل التنبيهات كإيميل إلى Mailpit (http://localhost:8025)
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: ecommerce_alertmanager
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: ecommerce_grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      # لا تتركي القيمة الافتراضية بالتسليم النهائي: ضعي GRAFANA_ADMIN_PASSWORD بملف .env
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      # عرض اللوحة بدون تسجيل دخول (للعرض أمام المعيدة) + السماح بتضمينها بلوحة التحكم
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/overview.json
+      GF_USERS_DEFAULT_THEME: dark
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+  # خادم php artisan serve يعالج طلباً واحداً بكل مرة. تحت الضغط تنتظر طلبات سحب المقاييس
+  # بالدور فقط (فيظهر "الخدمة متوقفة" بالخطأ). عدة عمّال يحلّون المشكلة.
+  app1:
+    environment:
+      PHP_CLI_SERVER_WORKERS: "4"
+  app2:
+    environment:
+      PHP_CLI_SERVER_WORKERS: "4"
+  app3:
+    environment:
+      PHP_CLI_SERVER_WORKERS: "4"
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  alertmanager_data:

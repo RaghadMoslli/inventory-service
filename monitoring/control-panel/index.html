@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة مراقبة وتحكم — المتجر</title>
+<style>
+  :root {
+    --bg:#0f141b; --card:#18202b; --card2:#1f2937; --line:#2b3646; --text:#e6edf3; --muted:#8b98a9;
+    --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --blue:#38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size:15px; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { margin:0; font-size:18px; }
+  .links a { color:var(--blue); text-decoration:none; margin-inline-start:14px; font-size:14px; }
+  .links a:hover { text-decoration:underline; }
+  main { padding:16px 20px 40px; max-width:1500px; margin:auto; }
+  .banner { padding:12px 16px; border-radius:10px; margin-bottom:14px; font-weight:600; }
+  .banner.ok { background:#12301f; border:1px solid #1f6b3b; color:#86efac; }
+  .banner.bad { background:#3a1517; border:1px solid #8b2a2f; color:#fecaca; }
+  .banner.warn { background:#3a2c10; border:1px solid #8b6a1f; color:#fde68a; }
+  .banner ul { margin:8px 0 0; padding-inline-start:20px; font-weight:400; }
+  .grid { display:grid; gap:12px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .kpi .label { color:var(--muted); font-size:13px; }
+  .kpi .value { font-size:28px; font-weight:700; margin-top:4px; direction:ltr; text-align:right; }
+  .kpi.ok .value { color:var(--ok); } .kpi.warn .value { color:var(--warn); } .kpi.bad .value { color:var(--bad); }
+  .cols { grid-template-columns: 1.1fr 1fr; align-items:start; }
+  @media (max-width: 1000px) { .cols { grid-template-columns: 1fr; } }
+  h2 { margin:0 0 10px; font-size:15px; color:#cbd5e1; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; background:var(--card2); border:1px solid var(--line); font-size:13px; direction:ltr; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--muted); display:inline-block; }
+  .dot.up { background:var(--ok); } .dot.down { background:var(--bad); } .dot.mid { background:var(--warn); }
+  .bar-row { display:flex; align-items:center; gap:10px; margin:6px 0; direction:ltr; }
+  .bar-row .name { width:70px; color:var(--muted); font-size:13px; }
+  .bar { flex:1; background:var(--card2); border-radius:6px; height:16px; overflow:hidden; }
+  .bar > div { height:100%; background:var(--blue); transition:width .6s; }
+  .bar-row .num { width:80px; font-size:13px; text-align:left; }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .group-title { width:100%; color:var(--muted); font-size:12px; margin-top:6px; }
+  button { background:var(--card2); color:var(--text); border:1px solid var(--line); padding:8px 12px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:14px; }
+  button:hover { border-color:var(--blue); }
+  button.danger { border-color:#7f2a2f; } button.danger:hover { background:#3a1517; border-color:var(--bad); }
+  button.good { border-color:#1f6b3b; } button.good:hover { background:#12301f; border-color:var(--ok); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .params { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; color:var(--muted); font-size:13px; }
+  input[type=number] { width:80px; background:var(--card2); border:1px solid var(--line); color:var(--text); padding:6px; border-radius:6px; direction:ltr; }
+  pre#console { background:#0b0f14; border:1px solid var(--line); border-radius:10px; padding:12px; height:260px; overflow:auto; margin:0; direction:ltr; text-align:left; font-size:12.5px; line-height:1.5; color:#c9d4e0; white-space:pre-wrap; }
+  .console-title { display:flex; justify-content:space-between; color:var(--muted); font-size:13px; margin-bottom:6px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; direction:ltr; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  .st-running, .st-up { color:var(--ok); } .st-exited, .st-down { color:var(--bad); } .st-other { color:var(--warn); }
+  iframe { width:100%; height:860px; border:1px solid var(--line); border-radius:12px; background:#111; }
+  .hint { color:var(--muted); font-size:12px; margin-top:8px; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛰️ لوحة مراقبة وتحكم المتجر</h1>
+  <div class="links" id="links"></div>
+  <div class="chip" id="conn"><span class="dot"></span><span>جارٍ الاتصال…</span></div>
+</header>
+
+<main>
+  <div id="alertBanner" class="banner ok">جارٍ تحميل التنبيهات…</div>
+
+  <section class="grid kpis" id="kpis"></section>
+
+  <section class="grid cols">
+    <div class="grid">
+      <div class="card">
+        <h2>الطلبات/ثانية لكل نسخة (توزيع الحمل)</h2>
+        <div id="instances"><span class="muted">لا بيانات بعد — اضغطي «حركة خفيفة».</span></div>
+      </div>
+      <div class="card">
+        <h2>الطابور والعمال</h2>
+        <div id="queues" class="chips"></div>
+        <div id="workers" class="chips" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>حالة الخدمات (Prometheus: up)</h2>
+        <div id="targets" class="chips"></div>
+      </div>
+      <div class="card">
+        <h2>الحاويات (Docker)</h2>
+        <div id="docker"></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>سيناريوهات العرض (أزرار بدل التيرمينال)</h2>
+        <div class="btns">
+          <div class="group-title">1) توليد حركة لرؤية اللوحة تتحرك</div>
+          <button data-act="traffic-read" data-p="n:readN" class="good">حركة خفيفة (عرض منتجات)</button>
+          <button data-act="traffic-orders" data-p="n:ordN">إرسال طلبات شراء</button>
+          <button data-act="load-test" data-p="total:ltTotal,vus:ltVus">اختبار حمل k6</button>
+          <button data-act="seed-stock">ضبط المخزون 100000</button>
+          <button data-act="clear-mailpit">تفريغ Mailpit</button>
+          <div class="group-title">2) تنبيه عند إيقاف خدمة (يظهر بعد ~20 ثانية)</div>
+          <button data-act="stop-app2" class="danger">⏹ إيقاف app2</button>
+          <button data-act="start-app2" class="good">▶ تشغيل app2</button>
+          <button data-act="stop-app1" class="danger">⏹ إيقاف app1</button>
+          <button data-act="start-app1" class="good">▶ تشغيل app1</button>
+          <button data-act="stop-app3" class="danger">⏹ إيقاف app3</button>
+          <button data-act="start-app3" class="good">▶ تشغيل app3</button>
+          <div class="group-title">3) ارتفاع الأخطاء (أوقفي المستودع ثم أرسلي طلبات شراء)</div>
+          <button data-act="stop-inventory" class="danger">⏹ إيقاف المستودع</button>
+          <button data-act="start-inventory" class="good">▶ تشغيل المستودع</button>
+          <div class="group-title">4) امتلاء الطابور (أوقفي العمال ثم أرسلي أكثر من 100 طلب)</div>
+          <button data-act="stop-workers" class="danger">⏹ إيقاف العمال الثلاثة</button>
+          <button data-act="start-workers" class="good">▶ تشغيل العمال الثلاثة</button>
+          <div class="group-title">أدوات</div>
+          <button data-act="start-all" class="good">▶ تشغيل كل ما أُوقف</button>
+          <button data-act="check-monitoring">✔ فحص آلي للمراقبة</button>
+        </div>
+        <div class="params">
+          عدد طلبات العرض <input type="number" id="readN" value="60" min="1" max="500">
+          عدد طلبات الشراء <input type="number" id="ordN" value="40" min="1" max="300">
+          k6: طلبات <input type="number" id="ltTotal" value="500" min="10" max="3000">
+          مستخدمون <input type="number" id="ltVus" value="50" min="1" max="200">
+        </div>
+        <div class="hint">للاستعادة السريعة بعد أي إيقاف: «تشغيل كل ما أُوقف». المخرجات تظهر بالأسفل.</div>
+      </div>
+      <div class="card">
+        <div class="console-title"><span id="consoleTitle">المخرجات</span><button id="clearBtn" style="padding:2px 8px">مسح</button></div>
+        <pre id="console">جاهز.</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <h2>لوحة Grafana (مضمّنة)</h2>
+    <iframe id="grafana" title="Grafana" src="about:blank"></iframe>
+    <div class="hint">إذا بقيت فارغة: تأكدي أن Grafana شغّال على المنفذ 3000 وأن <code>GF_SECURITY_ALLOW_EMBEDDING=true</code> (موجود بملف compose).</div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v)) ? '—' : Number(v).toFixed(d);
+let config = null;
+
+async function init() {
+  config = await (await fetch('/api/config')).json();
+  $('links').innerHTML = [
+    ['Grafana', config.grafana], ['Prometheus', config.prometheus + '/alerts'], ['Alertmanager', config.alertmanager], ['إيميلات التنبيه (Mailpit)', config.mailpit], ['RabbitMQ', config.rabbit],
+  ].map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('');
+  $('grafana').src = config.dashboard;
+  poll(); setInterval(poll, 2000);
+}
+
+function kpi(label, value, level = '') {
+  return `<div class="card kpi ${level}"><div class="label">${label}</div><div class="value">${value}</div></div>`;
+}
+
+function render(s) {
+  // الاتصال
+  $('conn').innerHTML = `<span class="dot ${s.prometheus.up ? 'up' : 'down'}"></span><span>Prometheus ${s.prometheus.up ? 'متصل' : 'غير متاح'}</span>`;
+
+  // التنبيهات
+  const firing = s.alerts.filter((a) => a.state === 'firing');
+  const pending = s.alerts.filter((a) => a.state === 'pending');
+  const b = $('alertBanner');
+  if (!s.prometheus.up) {
+    b.className = 'banner warn'; b.textContent = 'Prometheus غير متاح — شغّلي المشروع بملف docker-compose.monitoring.yml.';
+  } else if (firing.length) {
+    b.className = 'banner bad';
+    b.innerHTML = `🔴 ${firing.length} تنبيه نشط (Firing)<ul>${firing.map((a) => `<li><b>${a.name}</b> ${a.target ? '— ' + a.target : ''} ${a.summary ? ': ' + a.summary : ''}</li>`).join('')}</ul>`;
+  } else if (pending.length) {
+    b.className = 'banner warn';
+    b.innerHTML = `🟡 ${pending.length} تنبيه بانتظار التأكيد (Pending)<ul>${pending.map((a) => `<li><b>${a.name}</b> ${a.target ? '— ' + a.target : ''}</li>`).join('')}</ul>`;
+  } else {
+    b.className = 'banner ok'; b.textContent = '🟢 لا توجد تنبيهات — كل شيء طبيعي';
+  }
+
+  // المؤشرات
+  const k = s.kpi;
+  const eq = k.errRatio;
+  const q = s.queues.find((x) => x.queue === 'emails');
+  $('kpis').innerHTML =
+    kpi('طلبات/ثانية', fmt(k.rps)) +
+    kpi('نسبة الأخطاء 5xx', eq == null ? '—' : (eq * 100).toFixed(1) + '%', eq == null ? '' : eq >= 0.05 ? 'bad' : eq >= 0.02 ? 'warn' : 'ok') +
+    kpi('زمن الرد p50', k.p50 == null ? '—' : fmt(k.p50 * 1000, 0) + ' ms') +
+    kpi('زمن الرد p95', k.p95 == null ? '—' : fmt(k.p95 * 1000, 0) + ' ms', k.p95 > 5 ? 'bad' : k.p95 > 2 ? 'warn' : '') +
+    kpi('زمن الرد p99', k.p99 == null ? '—' : fmt(k.p99 * 1000, 0) + ' ms') +
+    kpi('طابور الإيميلات', q ? q.depth : '—', q ? (q.depth > 100 ? 'bad' : q.depth > 50 ? 'warn' : 'ok') : '') +
+    kpi('عمال متصلون', q && q.consumers != null ? q.consumers : '—', q && q.consumers === 0 ? 'bad' : '') +
+    kpi('تنبيهات نشطة', firing.length, firing.length ? 'bad' : 'ok');
+
+  // توزيع النسخ
+  const max = Math.max(0.0001, ...s.perInstance.map((i) => i.rps));
+  $('instances').innerHTML = s.perInstance.length
+    ? s.perInstance.map((i) => `<div class="bar-row"><span class="name">${i.name}</span><div class="bar"><div style="width:${(i.rps / max) * 100}%"></div></div><span class="num">${fmt(i.rps)} req/s</span></div>`).join('')
+    : '<span class="muted">لا بيانات بعد — اضغطي «حركة خفيفة».</span>';
+
+  // الطابور والعمال
+  $('queues').innerHTML = s.queues.map((x) => `<span class="chip"><span class="dot ${x.depth > 100 ? 'down' : x.depth > 50 ? 'mid' : 'up'}"></span>${x.queue}: ${x.depth} بالانتظار / ${x.consumers ?? '?'} عمال</span>`).join('') || '<span class="muted">لا بيانات طوابير</span>';
+  $('workers').innerHTML = s.workers.map((w) => `<span class="chip"><span class="dot up"></span>${w.worker}: ${fmt(w.rate)} مهمة/ث</span>`).join('') || '<span class="muted">لا مهام معالجة حديثاً</span>';
+
+  // الأهداف
+  $('targets').innerHTML = s.targets.map((t) => `<span class="chip" title="${t.error || ''}"><span class="dot ${t.health === 'up' ? 'up' : 'down'}"></span>${t.job} · ${t.instance}</span>`).join('') || '<span class="muted">لا أهداف</span>';
+
+  // Docker
+  $('docker').innerHTML = s.docker.ok
+    ? '<table><tr><th>الخدمة</th><th>الحالة</th><th>التفاصيل</th></tr>' + s.docker.services.sort((a, b) => a.service.localeCompare(b.service)).map((c) => {
+        const cls = c.state === 'running' ? 'st-running' : c.state === 'exited' ? 'st-exited' : 'st-other';
+        return `<tr><td>${c.service}</td><td class="${cls}">${c.state}${c.health ? ' (' + c.health + ')' : ''}</td><td class="muted">${c.status || ''}</td></tr>`;
+      }).join('') + '</table>'
+    : '<span class="muted">تعذّر قراءة Docker (تأكدي أن اللوحة تعمل من جذر المشروع وأن docker يعمل).</span>';
+}
+
+async function poll() {
+  try { render(await (await fetch('/api/status')).json()); }
+  catch { $('conn').innerHTML = '<span class="dot down"></span><span>اللوحة غير متصلة بالخادم</span>'; }
+}
+
+// ---------- الأزرار والمخرجات
+const con = $('console');
+function print(lines) { con.textContent += (con.textContent ? '\n' : '') + lines.join('\n'); con.scrollTop = con.scrollHeight; }
+$('clearBtn').onclick = () => { con.textContent = ''; };
+
+async function runAction(btn) {
+  const params = {};
+  (btn.dataset.p || '').split(',').filter(Boolean).forEach((pair) => { const [k, id] = pair.split(':'); params[k] = $(id).value; });
+  btn.disabled = true;
+  $('consoleTitle').textContent = 'المخرجات — ' + btn.textContent.trim();
+  con.textContent = '';
+  try {
+    const r = await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Panel': '1' }, body: JSON.stringify({ action: btn.dataset.act, params }) });
+    const { id, error } = await r.json();
+    if (error) { print(['خطأ: ' + error]); return; }
+    let since = 0, done = false;
+    while (!done) {
+      const j = await (await fetch(`/api/job/${id}?since=${since}`)).json();
+      if (j.lines.length) print(j.lines);
+      since = j.next; done = j.done;
+      if (!done) await new Promise((res) => setTimeout(res, 700));
+    }
+  } catch (e) { print(['تعذّر الاتصال: ' + e.message]); }
+  finally { btn.disabled = false; poll(); }
+}
+document.querySelectorAll('button[data-act]').forEach((b) => b.addEventListener('click', () => runAction(b)));
+init();
+</script>
+</body>
+</html>

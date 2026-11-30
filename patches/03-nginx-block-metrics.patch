@@ -1,0 +1,16 @@
+diff --git a/nginx/nginx.conf b/nginx/nginx.conf
+index d890f90..2fe352c 100644
+--- a/nginx/nginx.conf
++++ b/nginx/nginx.conf
+@@ -21,6 +21,11 @@ http {
+     server {
+         listen 8000;
+ 
++        # نقاط المراقبة لا تُكشف للعامة. Prometheus يسحبها مباشرة من app1/2/3 داخل شبكة Docker.
++        location ^~ /metrics {
++            return 404;
++        }
++
+         location / {
+             proxy_pass http://laravel_backend;
+ 

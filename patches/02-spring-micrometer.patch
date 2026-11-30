@@ -1,0 +1,24 @@
+diff --git a/inventory-service/build.gradle b/inventory-service/build.gradle
+index 8e41150..7ddf460 100644
+--- a/inventory-service/build.gradle
++++ b/inventory-service/build.gradle
+@@ -22,6 +22,7 @@ dependencies {
+     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+     implementation 'org.springframework.boot:spring-boot-starter-web'
+     implementation 'org.springframework.boot:spring-boot-starter-actuator'
++    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+ 
+     compileOnly 'javax.annotation:javax.annotation-api:1.3.2'
+     implementation 'jakarta.annotation:jakarta.annotation-api'
+diff --git a/inventory-service/src/main/resources/application.properties b/inventory-service/src/main/resources/application.properties
+index 9db5362..aef5490 100644
+--- a/inventory-service/src/main/resources/application.properties
++++ b/inventory-service/src/main/resources/application.properties
+@@ -14,5 +14,6 @@ spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+ 
+ spring.flyway.enabled=true
+ 
+-management.endpoints.web.exposure.include=health,info
++management.endpoints.web.exposure.include=health,info,prometheus
++management.metrics.tags.application=${spring.application.name}
+ management.endpoint.health.show-details=always

@@ -1,0 +1,21 @@
+# Alertmanager: يحوّل التنبيهات (Firing/Resolved) إلى رسالة إيميل تصل فعلاً.
+# الإيميل يذهب إلى Mailpit الموجود بالمشروع (واجهته: http://localhost:8025) — لا إيميل حقيقي يُرسل.
+global:
+  smtp_smarthost: "mailpit:1025"
+  smtp_from: "alerts@ecommerce.local"
+  smtp_require_tls: false
+
+route:
+  receiver: team-email
+  group_by: ["alertname"]
+  group_wait: 5s        # ينتظر 5 ثوانٍ ليجمع التنبيهات المتزامنة برسالة واحدة
+  group_interval: 30s   # أقل فاصل بين رسالتين لنفس المجموعة
+  repeat_interval: 1h   # يعيد التذكير كل ساعة إن بقيت المشكلة
+
+receivers:
+  - name: team-email
+    email_configs:
+      - to: "team@ecommerce.local"
+        send_resolved: true      # رسالة ثانية عند عودة الوضع طبيعياً
+        headers:
+          subject: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} — {{ .Alerts.Firing | len }} تنبيه نشط'

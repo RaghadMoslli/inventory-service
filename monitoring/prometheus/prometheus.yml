@@ -1,0 +1,44 @@
+# إعداد Prometheus — الطلب 6 / القسم 1
+# كل هدف يُسحب (scrape) على حدة، لأن "up == 0" هو أساس تنبيه "الخدمة توقفت".
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+  evaluation_interval: 5s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+# إرسال التنبيهات إلى Alertmanager (الذي يرسل الإيميل)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # 3 نسخ Laravel — نسحب كل نسخة مباشرة من شبكة Docker (وليس عبر Nginx)
+  - job_name: laravel-app
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app1:8000"]
+        labels: { app_instance: app1 }
+      - targets: ["app2:8000"]
+        labels: { app_instance: app2 }
+      - targets: ["app3:8000"]
+        labels: { app_instance: app3 }
+
+  # مقاييس العمال + حجم الطوابير (تُعرض من app1 لأن العمال بدون HTTP)
+  - job_name: laravel-workers
+    metrics_path: /metrics/workers
+    static_configs:
+      - targets: ["app1:8000"]
+
+  # خدمة المستودع (Spring Boot Actuator + Micrometer)
+  - job_name: inventory
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["inventory:8080"]
+
+  # Prometheus نفسه
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

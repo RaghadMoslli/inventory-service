@@ -1,0 +1,69 @@
+# قواعد التنبيه — الطلب 6 / القسم 1
+# المطلوب كحد أدنى: (1) امتلاء الطابور  (2) ارتفاع الأخطاء  (3) تنبيه عند إيقاف خدمة.
+groups:
+  - name: ecommerce-alerts
+    rules:
+      # ---- 3) إيقاف أي خدمة (نسخة / مستودع / ...) ----
+      - alert: ServiceDown
+        expr: up == 0
+        for: 20s
+        labels:
+          severity: critical
+        annotations:
+          summary: "الخدمة {{ $labels.job }} ({{ $labels.instance }}) متوقفة"
+          description: "Prometheus لا يستطيع سحب المقاييس من {{ $labels.instance }} منذ أكثر من 20 ثانية."
+
+      # ---- 2) ارتفاع الأخطاء: نسبة 5xx من كل الطلبات > 5% ----
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[1m]))
+            / clamp_min(sum(rate(http_requests_total[1m])), 1) > 0.05
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "نسبة الأخطاء 5xx مرتفعة"
+          description: "أكثر من 5% من الطلبات تنتهي بخطأ خادم خلال الدقيقة الأخيرة."
+
+      # ---- 1) امتلاء الطابور ----
+      - alert: EmailQueueBacklog
+        expr: queue_depth{queue="emails"} > 100
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "طابور الإيميلات ممتلئ ({{ $value }} رسالة بانتظار المعالجة)"
+          description: "العمال لا يلحقون على معالجة الرسائل أو متوقفون."
+
+      # ---- إضافات مفيدة ----
+      - alert: NoEmailConsumers
+        expr: queue_consumers{queue="emails"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "لا يوجد أي عامل يستهلك طابور الإيميلات"
+
+      - alert: WorkerStale
+        expr: time() - worker_last_seen_timestamp > 60
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "العامل {{ $labels.worker }} لم يسحب من الطابور منذ أكثر من دقيقة"
+
+      - alert: RabbitMQApiDown
+        expr: rabbitmq_api_up == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "واجهة RabbitMQ لا تردّ (قياس حجم الطابور غير متاح)"
+
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m]))) > 5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "زمن الاستجابة p95 أعلى من 5 ثوانٍ"

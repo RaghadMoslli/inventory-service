@@ -1,0 +1,12 @@
+diff --git a/backend/laravel-app/bootstrap/providers.php b/backend/laravel-app/bootstrap/providers.php
+index 12694ad..3398ec2 100644
+--- a/backend/laravel-app/bootstrap/providers.php
++++ b/backend/laravel-app/bootstrap/providers.php
+@@ -3,6 +3,7 @@
+ return [
+     App\Providers\AppServiceProvider::class,
+     App\Providers\ModularRoutingServiceProvider::class,
++    App\Providers\MetricsServiceProvider::class,
+     App\Modules\Notifications\Providers\NotificationsServiceProvider::class,
+     App\Modules\Orders\Providers\OrderServiceProvider::class,
+     L5Swagger\L5SwaggerServiceProvider::class,

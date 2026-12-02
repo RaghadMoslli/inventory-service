@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:api']],
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(\App\Http\Middleware\CorrelationIdMiddleware::class);
         // Trust Nginx so rate-limit / auth see the real client IP via X-Forwarded-For.
         $middleware->trustProxies(
             at: '*',

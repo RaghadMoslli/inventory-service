@@ -4,12 +4,14 @@ import com.shop.inventory.service.InventoryService;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import net.devh.boot.grpc.server.service.GrpcService;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import java.util.List;
 
 @GrpcService
 public class InventoryGrpcService extends InventoryServiceGrpc.InventoryServiceImplBase {
-
+    private static final Logger log = LoggerFactory.getLogger(InventoryGrpcService.class);
     private final InventoryService inventoryService;
 
     public InventoryGrpcService(InventoryService inventoryService) {
@@ -18,6 +20,11 @@ public class InventoryGrpcService extends InventoryServiceGrpc.InventoryServiceI
 
     @Override
     public void getStock(GetStockRequest request, StreamObserver<GetStockResponse> responseObserver) {
+       log.info(
+            "gRPC getStock request received: correlation_id={}, product_count={}",
+            MDC.get("correlation_id"),
+            request.getProductIdsCount()
+    );
         try {
             List<InventoryService.StockItem> stocks = inventoryService.getStock(request.getProductIdsList());
 

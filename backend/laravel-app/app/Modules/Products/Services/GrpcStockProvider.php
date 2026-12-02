@@ -5,7 +5,8 @@ namespace App\Modules\Products\Services;
 use App\Modules\Products\Contracts\StockProvider;
 use RuntimeException;
 use Symfony\Component\Process\Process;
-
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Str;
 class GrpcStockProvider implements StockProvider
 {
     private string $target;
@@ -121,9 +122,16 @@ class GrpcStockProvider implements StockProvider
             throw new RuntimeException('inventory.proto not found for gRPC client');
         }
 
+        $correlationId = Context::get('correlation_id');
+
+if (!is_string($correlationId) || !Str::isUuid($correlationId)) {
+    $correlationId = (string) Str::uuid();
+}
         $process = new Process([
             'grpcurl',
             '-plaintext',
+            '-H',
+'x-correlation-id: '.$correlationId,
             '-max-time',
             (string) max(1, (int) ceil($this->timeoutMs / 1000)),
             '-import-path',

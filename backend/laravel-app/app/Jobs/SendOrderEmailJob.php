@@ -9,6 +9,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Context;
 use Throwable;
 
 class SendOrderEmailJob implements ShouldQueue
@@ -29,9 +30,12 @@ class SendOrderEmailJob implements ShouldQueue
 
 public function handle(): void
 {
+        $correlationId = Context::get('correlation_id');
+
     logger()->info('EMAIL_JOB_WORKER', [
         'email_log_id' => $this->emailLogId,
         'worker' => gethostname(),
+         'correlation_id' => $correlationId,
         'timestamp' => now()->toDateTimeString(),
     ]);
 
@@ -97,25 +101,35 @@ public function handle(): void
 
 
     public function failed(?Throwable $exception): void
-    {
-        $message = $exception?->getMessage() ?? 'unknown error';
+{
+    $message = $exception?->getMessage() ?? 'unknown error';
+    $correlationId = Context::get('correlation_id');
 
-        $log = EmailLog::query()->find($this->emailLogId);
-        if ($log && ! $log->isSent()) {
-            $log->update([
-                'status' => EmailLog::STATUS_DEAD,
-                'error' => $message,
-            ]);
-        }
+    $log = EmailLog::query()->find($this->emailLogId);
 
-        try {
-            Queue::connection('rabbitmq')->pushRaw(json_encode([
-                'type' => 'email.dead',
-                'email_log_id' => $this->emailLogId,
-                'error' => $message,
-                'failed_at' => now()->toIso8601String(),
-            ], JSON_UNESCAPED_UNICODE), 'emails.dlq');
-        } catch (Throwable) {
-        }
+    if ($log && ! $log->isSent()) {
+        $log->update([
+            'status' => EmailLog::STATUS_DEAD,
+            'error' => $message,
+        ]);
     }
+
+    try {
+        Queue::connection('rabbitmq')->pushRaw(json_encode([
+            'type' => 'email.dead',
+            'email_log_id' => $this->emailLogId,
+            'error' => $message,
+            'correlation_id' => $correlationId,
+            'failed_at' => now()->toIso8601String(),
+        ], JSON_UNESCAPED_UNICODE), 'emails.dlq');
+    } catch (Throwable $dlqException) {
+        logger()->warning('EMAIL_DLQ_PUSH_FAILED', [
+            'email_log_id' => $this->emailLogId,
+            'worker' => gethostname(),
+            'correlation_id' => $correlationId,
+            'exception' => get_class($dlqException),
+            'timestamp' => now()->toIso8601String(),
+        ]);
+    }
+}
 }

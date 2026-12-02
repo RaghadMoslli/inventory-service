@@ -28,12 +28,10 @@ class QueueOrderEmail
         ]);
 
         try {
-            // Dispatch immediately (not via PendingDispatch destructor) so failures are catchable.
             app(Dispatcher::class)->dispatch(
                 (new SendOrderEmailJob($log->id))->onQueue('emails')
             );
         } catch (Throwable $e) {
-            // Order is already committed — never fail the HTTP request because RabbitMQ is down.
             $log->update([
                 'status' => EmailLog::STATUS_DEAD,
                 'error' => $e->getMessage(),

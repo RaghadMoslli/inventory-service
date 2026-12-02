@@ -2,14 +2,7 @@
 
 namespace App\Support\Metrics;
 
-/**
- * سجل المقاييس بصيغة Prometheus (بدون أي مكتبة خارجية).
- *
- * فكرة التخزين (مهمة): الطلبات موزعة على 3 نسخ وعدة عمليات، فلا يمكن حفظ العدّادات
- * بذاكرة العملية. نحفظها بـ Redis بمفتاح مختلف لكل نسخة (prom:app1:...) فتعرض كل نسخة
- * أرقامها فقط عند سحبها، ويبقى كل هدف مستقلاً في Prometheus (مطلوب لتنبيه "خدمة توقفت").
- * مقاييس العمال تُحفظ تحت scope اسمه "workers".
- */
+
 class Metrics
 {
     public const SCOPE_WORKERS = 'workers';
@@ -75,7 +68,6 @@ class Metrics
         $def = $this->def($metric, 'histogram');
         $base = $this->labelField($def, $labels);
 
-        // نخزّن عدد كل سلّة بشكل غير تراكمي، ونجمّعها وقت العرض
         $le = 'inf';
         foreach ($def['buckets'] as $bound) {
             if ($value <= $bound) {
@@ -97,7 +89,6 @@ class Metrics
         $this->store->set($this->key($def, $metric), $this->labelField($def, $labels), $value);
     }
 
-    /** يعرض كل مقاييس scope معيّن بصيغة نص Prometheus ('instance' أو 'workers') */
     public function render(string $scope): string
     {
         $wanted = $scope === self::SCOPE_WORKERS ? self::SCOPE_WORKERS : 'instance';
@@ -123,7 +114,6 @@ class Metrics
         return $out;
     }
 
-    /** سطر gauge يُركَّب يدوياً (مثل حجم الطابور) */
     public static function gaugeLine(string $name, array $labels, float $value): string
     {
         return $name . self::labelsText($labels) . ' ' . self::num($value) . "\n";
@@ -134,7 +124,6 @@ class Metrics
         return "# HELP {$name} {$help}\n# TYPE {$name} {$type}\n";
     }
 
-    // ---------------------------------------------------------------- داخلي
 
     private function renderSimple(string $name, array $rows): string
     {
@@ -153,7 +142,6 @@ class Metrics
 
     private function renderHistogram(string $name, array $def, array $rows): string
     {
-        // field = labelsJson \t b \t le  |  labelsJson \t sum  |  labelsJson \t count
         $series = [];
         foreach ($rows as $field => $value) {
             $parts = explode("\t", (string) $field);
@@ -207,7 +195,6 @@ class Metrics
         return "prom:{$scope}:{$metric}";
     }
 
-    /** نرتّب القيم حسب أسماء الـ labels المعرّفة حتى يكون الحقل ثابتاً */
     private function labelField(array $def, array $labels): string
     {
         $ordered = [];

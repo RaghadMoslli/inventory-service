@@ -8,10 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
-/**
- * يسجّل لكل طلب: العدد (حسب النسخة/المسار/الحالة) وزمن الاستجابة.
- * التسجيل يتم بعد إرسال الرد (terminate) حتى لا يبطّئ الطلب، وأي خطأ بالتسجيل لا يكسر الطلب.
- */
+
 class MetricsMiddleware
 {
     public function handle(Request $request, Closure $next): Response
@@ -31,13 +28,12 @@ class MetricsMiddleware
 
         $path = trim($request->path(), '/');
         if ($path === 'up' || $path === 'metrics' || str_starts_with($path, 'metrics/')) {
-            return; // لا نقيس نقاط المراقبة نفسها
+            return; 
         }
 
         try {
             $metrics = app(Metrics::class);
             $route = $request->route();
-            // نمط المسار (api/v1/orders/{order}) وليس الرابط الفعلي، لتجنب تضخم عدد السلاسل
             $routeLabel = $route ? '/' . ltrim($route->uri(), '/') : 'unmatched';
 
             $metrics->inc('http_requests_total', [
@@ -53,7 +49,7 @@ class MetricsMiddleware
                 'route' => $routeLabel,
             ], (float) $request->attributes->get('_metrics_duration', 0));
         } catch (Throwable $e) {
-            // المراقبة يجب ألا تُسقط الخدمة
+            // لا نقيس نقاط المراقبة نفسها
         }
     }
 }

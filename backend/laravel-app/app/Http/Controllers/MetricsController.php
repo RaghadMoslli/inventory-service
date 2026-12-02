@@ -11,13 +11,10 @@ class MetricsController extends Controller
 {
     private const CONTENT_TYPE = 'text/plain; version=0.0.4; charset=utf-8';
 
-    /** GET /metrics : مقاييس هذه النسخة فقط (app1 أو app2 أو app3) */
     public function app(Metrics $metrics): Response
     {
         return $this->text($metrics->render('instance'));
     }
-
-    /** GET /metrics/workers : مقاييس العمال + حجم الطوابير من RabbitMQ */
     public function workers(Metrics $metrics): Response
     {
         $body = $metrics->render(Metrics::SCOPE_WORKERS);
@@ -46,7 +43,7 @@ class MetricsController extends Controller
                     $ready = (int) $res->json('messages_ready', 0);
                     $pending = (int) $res->json('messages_unacknowledged', 0);
                     $cons = (int) $res->json('consumers', 0);
-                } elseif ($res->status() !== 404) { // 404 = الطابور لم يُنشأ بعد = فارغ
+                } elseif ($res->status() !== 404) { 
                     $apiUp = 0;
                 }
             } catch (Throwable $e) {

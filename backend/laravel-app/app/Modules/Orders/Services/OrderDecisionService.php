@@ -22,9 +22,7 @@ class OrderDecisionService
         self::DECISION_REJECTED => 'CANCELLED',
     ];
 
-    /**
-     * للأمام فقط، بدون قفز. DELIVERED وCANCELLED نهائيان.
-     */
+ 
     public const TRANSITIONS = [
         'PENDING' => ['CONFIRMED', 'CANCELLED'],
         'CONFIRMED' => ['SHIPPED', 'CANCELLED'],
@@ -43,8 +41,8 @@ class OrderDecisionService
     /**
      * المصدر الوحيد لتغيير حالة الطلب (العميل والأدمن).
      *
-     * @throws InvalidOrderTransitionException إذا الانتقال غير مسموح
-     * @throws RuntimeException إذا تعذّر إرجاع المخزون (الحالة تبقى كما هي)
+     * @throws InvalidOrderTransitionException 
+     * @throws RuntimeException 
      */
     public function changeStatus(
         int $orderId,
@@ -62,7 +60,6 @@ class OrderDecisionService
                 throw new InvalidOrderTransitionException($oldStatus, $newStatus);
             }
 
-            // إرجاع المخزون مرة واحدة فقط: الانتقال إلى CANCELLED ممكن مرة وحدة بسبب القفل وجدول الانتقالات
             if ($newStatus === 'CANCELLED' && $order->reservation_id) {
                 if (! $this->inventory->release($order->reservation_id)) {
                     throw new RuntimeException('Inventory release returned false for reservation '.$order->reservation_id);
@@ -96,9 +93,7 @@ OrderStatusHistory::create([
         return $order;
     }
 
-    /**
-     * توافق مع قرار approved/rejected القديم.
-     */
+ 
     public function decide(int $orderId, string $decision, User $admin, ?string $note = null): Order
     {
         return $this->changeStatus($orderId, self::DECISION_TO_STATUS[$decision], $admin, $note);

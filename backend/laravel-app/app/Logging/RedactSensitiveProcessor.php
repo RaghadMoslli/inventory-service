@@ -62,21 +62,18 @@ class RedactSensitiveProcessor implements ProcessorInterface{
 
     private function redactString(string $value): string
     {
-        // Hide Bearer tokens.
         $value = preg_replace(
             '/(Bearer\s+)[A-Za-z0-9._~+\/=-]+/i',
             '$1[REDACTED]',
             $value
         );
 
-        // Hide JWT tokens.
         $value = preg_replace(
             '/\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/',
             '[REDACTED_JWT]',
             $value
         );
 
-        // Hide bcrypt password hashes.
         $value = preg_replace(
             '#\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}#',
             '[REDACTED_HASH]',

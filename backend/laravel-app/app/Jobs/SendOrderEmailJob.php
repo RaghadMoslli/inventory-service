@@ -41,7 +41,6 @@ public function handle(): void
 
     DB::transaction(function (): void {
 
-        // Lock the email log row until the transaction finishes.
         $log = EmailLog::query()
             ->whereKey($this->emailLogId)
             ->lockForUpdate()
@@ -51,7 +50,6 @@ public function handle(): void
             return;
         }
 
-        // Recheck the status AFTER acquiring the lock.
         if ($log->isSent() || $log->isDead()) {
             logger()->info('EMAIL_JOB_SKIPPED', [
                 'email_log_id' => $log->id,

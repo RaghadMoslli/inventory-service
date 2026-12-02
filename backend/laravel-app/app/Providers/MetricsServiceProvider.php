@@ -17,16 +17,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
 
-/**
- * يربط كل شيء بدون تعديل bootstrap/app.php:
- *  - يسجّل Metrics كخدمة واحدة
- *  - يضيف MetricsMiddleware كـ global middleware (أول واحد)
- *  - يسجّل مساري /metrics و /metrics/workers (بدون session/cookies)
- *  - يستمع لأحداث الطابور لقياس عمل العمال
- */
+
 class MetricsServiceProvider extends ServiceProvider
 {
-    /** بدايات مهام شغّالة الآن (لحساب المدة) */
     private array $startedAt = [];
 
     public function register(): void
@@ -65,12 +58,10 @@ class MetricsServiceProvider extends ServiceProvider
                 try {
                     $fn(...$args);
                 } catch (Throwable $e) {
-                    // المراقبة لا تكسر العامل
                 }
             };
         };
 
-        // نبض العامل: يتحدث كل دورة سحب، ويتوقف إذا مات العامل
         Event::listen(Looping::class, $safe(function (Looping $e) use ($worker) {
             app(Metrics::class)->set('worker_last_seen_timestamp', ['worker' => $worker()], microtime(true));
         }));
@@ -87,7 +78,6 @@ class MetricsServiceProvider extends ServiceProvider
             $this->finish($e->job, 'failed', $worker());
         }));
 
-        // استثناء مؤقت (قد تتم إعادة المحاولة)
         Event::listen(JobExceptionOccurred::class, $safe(function (JobExceptionOccurred $e) use ($worker) {
             app(Metrics::class)->inc('jobs_processed_total', [
                 'queue' => (string) $e->job->getQueue(),

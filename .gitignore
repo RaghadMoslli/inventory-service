@@ -8,3 +8,6 @@ build/
 backend/laravel-app/storage/logs/*
 backend/laravel-app/bootstrap/cache/*.php
 inventory-service/build/
+# k6 performance test results
+/perf/results/cache-baseline-cache-invalidation.json
+/perf/results/cache-optimized-cache-invalidation.json

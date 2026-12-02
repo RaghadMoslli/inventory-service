@@ -4,10 +4,7 @@ return [
 
     'default' => env('REVERB_SERVER', 'reverb'),
 
-    /*
-    | إعدادات سيرفر الـ WebSocket (php artisan reverb:start).
-    | المنفذ 8085 لأن 8080 محجوز لـ inventory-service بالـ docker-compose.
-    */
+   
     'servers' => [
 
         'reverb' => [
@@ -37,9 +34,7 @@ return [
 
     ],
 
-    /*
-    | التطبيق المسموح له بالاتصال (المفتاح والسر يطابقان ما يستعمله Laravel وVue).
-    */
+
     'apps' => [
 
         'provider' => 'config',

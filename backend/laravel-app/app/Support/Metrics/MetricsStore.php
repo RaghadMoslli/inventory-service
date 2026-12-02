@@ -2,10 +2,7 @@
 
 namespace App\Support\Metrics;
 
-/**
- * مخزن العدّادات. التنفيذ الحقيقي على Redis (مشترك بين النسخ والعمال).
- * فصلناه كواجهة حتى نختبر المنطق بدون Redis.
- */
+
 interface MetricsStore
 {
     /** @param array<string,float|int> $deltas field => قيمة الزيادة */

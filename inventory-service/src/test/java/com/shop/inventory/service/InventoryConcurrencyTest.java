@@ -102,4 +102,4 @@ class InventoryConcurrencyTest {
         assertEquals(1, stock.getAvailable());
         assertEquals(0, stock.getReserved());
     }
-}
+}ئ

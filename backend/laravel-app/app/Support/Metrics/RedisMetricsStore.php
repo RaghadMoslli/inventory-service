@@ -4,10 +4,7 @@ namespace App\Support\Metrics;
 
 use Illuminate\Support\Facades\Redis;
 
-/**
- * تخزين على Redis عبر predis (المشروع يستخدم predis وليس phpredis).
- * كل مقياس = Hash واحد:  prom:{scope}:{metric}
- */
+
 class RedisMetricsStore implements MetricsStore
 {
     public function __construct(private string $connection = 'default')
